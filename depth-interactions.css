@@ -1,0 +1,110 @@
+/*
+ * NewsAI XARC | Phase 3: Spatial Interaction
+ * Load after depth-surfaces.css. Decorative only: never changes controls or layout.
+ */
+
+/* An optical pool of light under the currently hovered provider orb. */
+.providerOrbitNav > .xarcOrbLens {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 38px;
+  width: 182px;
+  height: 116px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at center,
+    rgba(148, 184, 238, 0.18) 0%,
+    rgba(104, 144, 207, 0.085) 37%,
+    transparent 76%);
+  transition: opacity 260ms ease, left 300ms cubic-bezier(.2,.65,.2,1), top 300ms ease;
+}
+
+.providerOrbitNav.xarcOrbIsLit > .xarcOrbLens {
+  opacity: 1;
+}
+
+/* Ensure the existing orb hit areas remain above the decorative lens. */
+.providerOrbitNav > .providerOrbButton {
+  position: relative;
+  z-index: 1;
+}
+
+/* Spotlight is inserted only while pointing at a panel.
+   Never cover labels, controls, source links, or focus outlines. */
+.archiveToolbar,
+.changeDateGroup {
+  position: relative;
+  isolation: isolate;
+}
+
+.archiveToolbar > .xarcInteractionSpot,
+.changeDateGroup > .xarcInteractionSpot {
+  position: absolute;
+  z-index: 0;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 255px at var(--xarc-spot-x, 50%) var(--xarc-spot-y, 50%),
+    rgba(126, 164, 225, 0.095) 0%,
+    rgba(112, 150, 215, 0.042) 44%,
+    transparent 82%
+  );
+  transition: opacity 240ms ease;
+}
+
+/* Provider-linked groups inherit their actual provider accent. */
+.changeDateGroup > .xarcInteractionSpot {
+  background: radial-gradient(
+    circle 245px at var(--xarc-spot-x, 50%) var(--xarc-spot-y, 50%),
+    color-mix(in srgb, var(--provider-accent, #8fa2ff) 11%, transparent) 0%,
+    color-mix(in srgb, var(--provider-accent, #8fa2ff) 4%, transparent) 48%,
+    transparent 82%
+  );
+}
+
+.archiveToolbar.xarcSpotActive > .xarcInteractionSpot,
+.changeDateGroup.xarcSpotActive > .xarcInteractionSpot {
+  opacity: 1;
+}
+
+/* Place the content ahead of the glow. Existing expand/collapse logic untouched. */
+.archiveToolbar > :not(.xarcInteractionSpot),
+.changeDateGroup > :not(.xarcInteractionSpot) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Touch screens: small activation feedback without hover or tracking. */
+@media (hover: none), (pointer: coarse), (max-width: 1023px) {
+  .providerOrbitNav > .xarcOrbLens,
+  .archiveToolbar > .xarcInteractionSpot,
+  .changeDateGroup > .xarcInteractionSpot {
+    display: none;
+  }
+  .changeDateGroup:active {
+    border-left-color: color-mix(in srgb, var(--provider-accent, #8fa2ff) 35%, rgba(141,166,215,.2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .providerOrbitNav > .xarcOrbLens,
+  .archiveToolbar > .xarcInteractionSpot,
+  .changeDateGroup > .xarcInteractionSpot {
+    display: none;
+    transition: none !important;
+  }
+}
+
+@media print {
+  .providerOrbitNav > .xarcOrbLens,
+  .archiveToolbar > .xarcInteractionSpot,
+  .changeDateGroup > .xarcInteractionSpot {
+    display: none !important;
+  }
+}
