@@ -1,0 +1,175 @@
+/*
+ * NewsAI XARC | Phase 4: Cinematic handoff
+ * Loads after depth-interactions.css. All effects are decorative.
+ * This intentionally does not modify existing orb float/docking transforms.
+ */
+
+/* A single expanding echo from the selected hero orb. */
+.providerOrbitNav > .providerOrbButton.xarcP4Selected {
+  position: relative;
+}
+
+.providerOrbitNav > .providerOrbButton.xarcP4Selected::after {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  width: 112px;
+  height: 112px;
+  border: 1px solid color-mix(in srgb, var(--provider-accent, #8fa2ff) 52%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 21px color-mix(in srgb, var(--provider-accent, #8fa2ff) 15%, transparent);
+  content: "";
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.82);
+  animation: xarcP4OrbEcho 660ms cubic-bezier(.17,.67,.3,1) both;
+}
+
+/* One short signal between hero selection and archive, not an endless beam. */
+.xarcP4Signal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+}
+
+.xarcP4Signal path {
+  fill: none;
+  stroke: var(--xarc-p4-accent, #8fa2ff);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  filter: drop-shadow(0 0 4px var(--xarc-p4-accent, #8fa2ff));
+  animation: xarcP4Trace 1050ms cubic-bezier(.15,.55,.3,1) both;
+}
+
+/* Archive comes online with a faint illumination traveling through its frame. */
+.archiveSection.xarcP4Arriving .archiveToolbar::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(105deg,
+    transparent 17%,
+    rgba(135, 166, 222, 0.015) 35%,
+    rgba(162, 192, 247, 0.11) 49%,
+    rgba(135, 166, 222, 0.025) 58%,
+    transparent 79%);
+  background-size: 210% 100%;
+  animation: xarcP4PanelSweep 900ms ease-out both;
+}
+
+.archiveSection.xarcP4Arriving .archiveHeading {
+  animation: xarcP4HeadingIn 540ms cubic-bezier(.2,.65,.25,1) both;
+}
+
+/* Only the first three rows arrive with a slight delay.
+ * Later rows stay untouched, as do existing expand/collapse animations. */
+.archiveSection.xarcP4Arriving .changelogDateList > .changeDateGroup:nth-child(-n + 3) {
+  animation: xarcP4EntryIn 660ms cubic-bezier(.2,.65,.28,1) both;
+}
+
+.archiveSection.xarcP4Arriving .changelogDateList > .changeDateGroup:nth-child(2) {
+  animation-delay: 65ms;
+}
+
+.archiveSection.xarcP4Arriving .changelogDateList > .changeDateGroup:nth-child(3) {
+  animation-delay: 130ms;
+}
+
+/* Switching filters should feel responsive, not like re-opening the whole panel. */
+.changelogFeed.xarcP4Refreshing > .changelogDateList,
+.changelogFeed.xarcP4Refreshing > .emptyState,
+.changelogFeed.xarcP4Refreshing > .feedWarning {
+  animation: xarcP4Refresh 320ms ease-out both;
+}
+
+@keyframes xarcP4OrbEcho {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.82); }
+  15% { opacity: .65; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+}
+
+@keyframes xarcP4Trace {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  15% { opacity: .38; }
+  72% { stroke-dashoffset: 0; opacity: .52; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes xarcP4PanelSweep {
+  0% { opacity: 0; background-position: 110% 0; }
+  18% { opacity: .74; }
+  100% { opacity: 0; background-position: -110% 0; }
+}
+
+@keyframes xarcP4HeadingIn {
+  from { opacity: .42; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes xarcP4EntryIn {
+  from { opacity: .38; transform: translateY(11px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes xarcP4Refresh {
+  from { opacity: .65; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Tablet: no connecting beam, but still a light arrival. */
+@media (max-width: 1023px) {
+  .xarcP4Signal { display: none; }
+  .archiveSection.xarcP4Arriving .changelogDateList > .changeDateGroup:nth-child(-n + 3) {
+    animation-duration: 450ms;
+  }
+}
+
+/* Mobile: no travelling 3-D elements or prolonged sequencing. */
+@media (max-width: 760px) {
+  .providerOrbitNav > .providerOrbButton.xarcP4Selected::after {
+    top: 46px;
+    width: 92px;
+    height: 92px;
+    animation-duration: 410ms;
+  }
+  .archiveSection.xarcP4Arriving .archiveHeading {
+    animation-duration: 280ms;
+  }
+  .archiveSection.xarcP4Arriving .changelogDateList > .changeDateGroup:nth-child(-n + 3) {
+    animation: xarcP4MobileEntry 300ms ease-out both;
+    animation-delay: 0ms;
+  }
+  .archiveSection.xarcP4Arriving .archiveToolbar::after { animation-duration: 440ms; }
+}
+
+@keyframes xarcP4MobileEntry {
+  from { opacity: .75; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .providerOrbitNav > .providerOrbButton.xarcP4Selected::after,
+  .xarcP4Signal,
+  .archiveSection.xarcP4Arriving .archiveToolbar::after { display: none !important; }
+  .archiveSection.xarcP4Arriving .archiveHeading,
+  .archiveSection.xarcP4Arriving .changelogDateList > .changeDateGroup:nth-child(-n + 3),
+  .changelogFeed.xarcP4Refreshing > .changelogDateList,
+  .changelogFeed.xarcP4Refreshing > .emptyState,
+  .changelogFeed.xarcP4Refreshing > .feedWarning {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .xarcP4Signal,
+  .providerOrbitNav > .providerOrbButton.xarcP4Selected::after,
+  .archiveSection.xarcP4Arriving .archiveToolbar::after { display: none !important; }
+}
