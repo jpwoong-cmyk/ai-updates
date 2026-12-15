@@ -2697,3 +2697,52 @@ a:focus-visible {
     font-size: 10px;
   }
 }
+
+/* ========================================
+   jDeaMouse | Creator Branding
+   ======================================== */
+
+.creator-brand {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  font-family: Arial, sans-serif;
+}
+
+.creator-wordmark {
+  font-family: Georgia, serif;
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: normal;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--text, #f6f7fb);
+}
+
+.creator-tagline {
+  color: var(--accent, #8fa2ff);
+  font: 600 10px/1.5 Arial, sans-serif;
+  letter-spacing: 0.15em;
+}
+
+.creator-copyright {
+  margin-top: 10px;
+  color: var(--muted, #a0a8b8);
+  font: 11px/1.5 Arial, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 700px) {
+  .creator-wordmark {
+    font-size: 22px;
+  }
+
+  .creator-tagline {
+    font-size: 9px;
+  }
+
+  .creator-copyright {
+    font-size: 10px;
+  }
+}
