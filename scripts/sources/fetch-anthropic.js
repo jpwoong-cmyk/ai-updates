@@ -1,6 +1,8 @@
 import * as cheerio from "cheerio";
 
-export const ANTHROPIC_CHANGELOG_URL =
+export const ANTHROPIC_CHANGELOG_URL = "https://claude.com/changelog?product=claude";
+
+const LEGACY_URL =
   "https://support.claude.com/en/articles/12138966-release-notes";
 
 const DATE_PATTERN = /^(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?,\s+\d{4}$/i;
@@ -50,12 +52,15 @@ export function parseAnthropicChangelog(html) {
   }
 
   const $ = cheerio.load(html);
+  const posts = parseProductPosts($);
+  if (posts.length) return posts;
+
   const articleRoot = findArticleRoot($);
   const headingNodes = findDateHeadings($, articleRoot);
 
   if (!headingNodes.length) {
     throw new Error(
-      "No Anthropic release-date headings were found. Anthropic may have changed the page markup."
+      "No dated Claude product posts were found on the official changelog."
     );
   }
 
@@ -112,6 +117,77 @@ export function parseAnthropicChangelog(html) {
   }
 
   return entries;
+}
+
+// The visible feed only includes the first page. Read the JSON chunks supplied
+// for "View more" without executing any script from the source page.
+function embeddedPosts($) {
+  const chunks = [];
+  $("script:not([src])").each((_, script) => {
+    const match = $(script).text().trim().match(/^self\.__next_f\.push\((\[1,[\s\S]*\])\);?$/);
+    if (!match) return;
+    try {
+      const [, value] = JSON.parse(match[1]);
+      if (typeof value === "string") chunks.push(value);
+    } catch { /* Ignore non-JSON chunks. */ }
+  });
+
+  const posts = [];
+  for (const line of chunks.join("").split("\n")) {
+    if (!line.includes('"posts"')) continue;
+    try {
+      JSON.parse(line.slice(line.indexOf(":") + 1), (key, value) => {
+        if (key === "posts" && Array.isArray(value)) {
+          for (const post of value) {
+            if (Array.isArray(post?.products) && post.products.some(p => p?.slug === "claude")) {
+              posts.push(post);
+            }
+          }
+        }
+        return value;
+      });
+    } catch { /* Fall back to the rendered articles if the format changes. */ }
+  }
+  return posts;
+}
+
+function parseProductPosts($) {
+  const entries = new Map();
+  function add(slug, date, title, summary) {
+    if (typeof slug !== "string" || !/^[a-z0-9_-]+$/i.test(slug) || entries.has(slug)) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))
+        || new Date(date).toISOString().slice(0, 10) !== date) return;
+    if (typeof title !== "string" || !cleanText(title) || !summary) return;
+    entries.set(slug, {
+      id: `anthropic-${slug}`, providerId: "anthropic", providerName: "Anthropic",
+      product: "Claude", date, title: cleanText(title), summary,
+      tags: classifyAnthropicTags(title, summary),
+      sourceUrl: `https://claude.com/changelog/${slug}`
+    });
+  }
+
+  for (const post of embeddedPosts($)) {
+    const summary = Array.isArray(post.summary)
+      ? post.summary.map(block => Array.isArray(block?.children)
+          ? cleanText(block.children.map(span => span?.text || "").join("")) : "")
+        .filter(Boolean).join("\n\n")
+      : cleanText(typeof post.summary === "string" ? post.summary : "");
+    add(post.slug, post.publishedDate, post.title, summary);
+  }
+
+  // The product-filtered HTML remains useful when embedded data is unavailable.
+  $("article").each((_, node) => {
+    const article = $(node);
+    const link = article.find("h2 a[href], h3 a[href]").first();
+    const slug = link.attr("href")?.match(/^(?:https:\/\/claude\.com)?\/changelog\/([\w-]+)\/?$/)?.[1];
+    const time = article.find("time").first();
+    const label = article.find("span, time").map((_, el) => cleanText($(el).text()))
+      .get().find(text => /^[a-z]+ \d{1,2}, \d{4}$/i.test(text));
+    const date = time.attr("datetime")?.slice(0, 10) || normaliseDate(label);
+    const summary = article.find("p").map((_, el) => cleanText($(el).text())).get().join("\n\n");
+    add(slug, date, link.text(), summary);
+  });
+  return [...entries.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 function findArticleRoot($) {
@@ -417,7 +493,10 @@ function normaliseDate(value) {
     /^(\w+)\s+(\d{1,2})(?:st|nd|rd|th)?,\s+(\d{4})$/i
   );
 
-  const month = match ? MONTHS[match[1].toLowerCase()] : "";
+  const name = match?.[1].toLowerCase();
+  const month = name?.length === 3
+    ? MONTHS[Object.keys(MONTHS).find(key => key.startsWith(name))]
+    : MONTHS[name];
   if (!match || !month) {
     return "";
   }
@@ -428,8 +507,8 @@ function normaliseDate(value) {
 function buildSourceUrl(headingNode) {
   const headingId = headingNode.attr("id");
   return headingId
-    ? `${ANTHROPIC_CHANGELOG_URL}#${encodeURIComponent(headingId)}`
-    : ANTHROPIC_CHANGELOG_URL;
+    ? `${LEGACY_URL}#${encodeURIComponent(headingId)}`
+    : LEGACY_URL;
 }
 
 function removeConsecutiveDuplicates(lines) {

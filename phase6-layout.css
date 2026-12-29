@@ -1,0 +1,180 @@
+@property --scene-light { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --scene-fill { syntax: "<color>"; inherits: false; initial-value: transparent; }
+
+/* Keep the reading viewport physically separate from every persistent control. */
+@media screen {
+  body {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .siteHeader { grid-area: 1 / 1 / 2 / -1; position: relative; }
+  .headerMeta { margin-left: auto; }
+  #reader {
+    grid-area: 2 / 1;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #55647c66 transparent;
+    scroll-padding-block: 14px;
+  }
+  /* Keep perspective effects inside the reading column, including split view. */
+  .providerOrbitNav::before { width: min(82%, 920px); }
+  .providerOrbitNav::after { max-width: 84%; }
+  .hero::before, .hero::after { max-width: 100%; height: auto; aspect-ratio: 1; }
+  #reader:focus { outline: none; }
+  #archiveHeader, #changelogFeed, .archiveSection :is(button, select, a) { scroll-margin-block: 6px; }
+  #reader .archiveSection { padding-bottom: 28px; }
+  .siteHeader .mai-floating-launcher {
+    position: static;
+    display: flex;
+    align-items: center;
+    flex: none;
+    height: 48px;
+    width: auto;
+    padding-right: 12px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    box-shadow: none;
+    font: 600 13px system-ui, sans-serif;
+    color: #dbe6ff;
+  }
+  .siteHeader .mai-bot { scale: .72; margin-inline: -4px; }
+  .siteHeader .mai-floating-launcher[aria-expanded="true"] { background: #a7bdff14; }
+  body > .mai-chat-panel {
+    display: none;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    border-left: 1px solid var(--mai-line);
+    border-radius: 0;
+    box-shadow: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  body > .mai-chat-panel.is-open { display: flex; grid-area: 2 / 2 / -1 / -1; }
+  .mai-chat-panel .mai-chat-messages { min-height: 0; overflow-wrap: anywhere; }
+  .mai-chat-panel .mai-chat-input { min-width: 0; }
+  .mai-chat-panel .mai-chat-input::placeholder { text-overflow: ellipsis; white-space: nowrap; }
+  body:has(> .mai-chat-panel.is-open) {
+    grid-template-columns: minmax(0, 1fr) clamp(350px, 29vw, 430px);
+  }
+}
+@media screen and (min-width: 1200px) {
+  body:has(> .mai-chat-panel.is-open) .hero h1.heroTitle { font-size: min(5.5vw, 96px); }
+  body:has(> .mai-chat-panel.is-open) .providerOrbitNav { gap: min(3vw, 52px); }
+}
+@media screen {
+
+  /* Dock becomes a grid row only when the hero selectors leave view. */
+  #providerRobotDock {
+    position: relative;
+    inset: auto;
+    grid-area: 3 / 1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 104px));
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+    gap: 0;
+    padding: 4px 6px calc(5px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid #c1d8ff15;
+    border-radius: 0;
+    background: radial-gradient(ellipse at 50% 120%, #617ead20, transparent 68%), #080d18eb;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  #providerRobotDock .dockProviderButton {
+    width: 100%;
+    min-width: 0;
+    grid-template-rows: 42px 16px;
+    align-items: center;
+    transform: none;
+    opacity: 1;
+    animation: none;
+    transition: background-color 250ms;
+  }
+  #providerRobotDock .dockProviderButton:focus-visible { outline-offset: -2px; }
+  #providerRobotDock .dockOrbHead { grid-row: 1; scale: .72; transform-origin: center; margin: 0; }
+  #providerRobotDock .dockProviderLabel {
+    grid-row: 2;
+    transform: none;
+    animation: none;
+    filter: none;
+    opacity: 1;
+    align-self: center;
+  }
+  #providerRobotDock .dockProviderLabel small, #providerRobotDock .dockProviderButton::after { display: none; }
+  #providerRobotDock .dockProviderButton:is([aria-current="true"], :hover, :focus-visible) {
+    background: radial-gradient(ellipse at top, color-mix(in srgb, var(--provider-accent) 22%, transparent), transparent 75%);
+    box-shadow: inset 0 2px var(--provider-accent);
+  }
+  #providerNav.isReassembling :is(.providerOrb, .providerOrbLabel) {
+    animation-duration: 320ms;
+    animation-delay: 0ms;
+  }
+  #providerRobotDock.isEntering:not(.isReady) .dockProviderButton {
+    animation: dockArrive 320ms ease-out both;
+    animation-delay: calc(var(--provider-index) * 40ms);
+  }
+  #providerRobotDock.isReturning .dockProviderButton { animation: dockArrive 290ms ease-in reverse both; }
+  @keyframes dockArrive {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Crossfade ambient light behind the original orbital environment. */
+  .xarcDepthScene::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 78% 88% at 18% 6%, var(--scene-light, transparent), transparent 85%),
+                radial-gradient(ellipse at 85% 70%, var(--scene-fill, transparent), transparent 60%);
+    transition: --scene-light 950ms ease, --scene-fill 950ms ease;
+  }
+  [data-active-provider="openai"] .xarcDepthScene::before { --scene-light: #20b48629; }
+  [data-active-provider="anthropic"] .xarcDepthScene::before { --scene-light: #d18b5b30; }
+  [data-active-provider="gemini"] .xarcDepthScene::before { --scene-light: #8569ff33; }
+  [data-active-provider="xai"] .xarcDepthScene::before { --scene-light: #cbd6ed20; }
+  [data-active-provider="copilot"] .xarcDepthScene::before {
+    --scene-light: #408cff26;
+    --scene-fill: #df719724;
+  }
+}
+@media screen and (max-width: 1199px) {
+  body:has(> .mai-chat-panel.is-open) { grid-template-columns: minmax(0, 1fr); }
+  body > .mai-chat-panel.is-open { grid-area: 1 / 1 / -1 / -1; }
+  body:has(> .mai-chat-panel.is-open) > :is(.siteHeader, #reader, #providerRobotDock) {
+    visibility: hidden;
+  }
+  .mai-chat-panel .mai-chat-input { font-size: 16px; }
+}
+@media screen and (max-width: 760px), screen and (max-height: 500px) {
+  .headerInner { gap: 4px; min-height: 56px; }
+  .brand { gap: 4px; }
+  .brandMark { width: 48px; height: 48px; }
+  .brandText strong { font-size: 13px; }
+  .siteHeader .mai-floating-launcher { padding-right: 4px; }
+}
+@media screen and (max-height: 500px) {
+  #providerRobotDock .dockProviderButton { grid-template-rows: 44px; }
+  #providerRobotDock .dockProviderLabel, .mai-chat-panel .mai-chat-suggestions { display: none; }
+  .mai-chat-panel .mai-chat-header { min-height: 50px; padding: 4px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #providerRobotDock *, .xarcDepthScene *, .xarcDepthScene::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  .mai-chat-panel, .mai-floating-launcher, #providerRobotDock { display: none !important; }
+}

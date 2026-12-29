@@ -110,7 +110,7 @@ export class MiniAiChatPanel {
     this.root.classList.add("is-open");
     this.root.setAttribute("aria-hidden", "false");
 
-    window.setTimeout(() => this.input.focus(), 120);
+    this.input.focus({ preventScroll: true });
   }
 
   close() {

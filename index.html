@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
   <meta name="description" content="A modular encyclopedia for AI product changelogs." />
   <title>Mini AI Encyclopedia</title>
   <link rel="stylesheet" href="styles.css" />
@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="depth-interactions.css" />
   <link rel="stylesheet" href="phase4-transitions.css" />
   <link rel="stylesheet" href="phase5-timeline.css" />
+  <link rel="stylesheet" href="/mini-ai-chatbot/mini-ai-chatbot.css" />
+  <link rel="stylesheet" href="phase6-layout.css" />
 </head>
 <body>
   <a class="skipLink" href="#changelogFeed">Skip to changelog</a>
@@ -34,6 +36,7 @@
     </div>
   </header>
 
+  <div id="reader" tabindex="-1">
   <main class="pageShell">
     <section class="hero" aria-labelledby="pageTitle">
       <div class="heroRobotPatrol" aria-label="Configured AI providers on patrol">
@@ -115,7 +118,6 @@
     </section>
   </main>
 
-  <div id="providerRobotDock" class="providerRobotDock" aria-label="Quick AI provider selector" hidden></div>
 
 <footer class="siteFooter">
   <div class="creator-brand">
@@ -130,6 +132,9 @@
     </div>
   </div>
 </footer>
+  </div>
+
+  <nav id="providerRobotDock" class="providerRobotDock" aria-label="Quick AI provider selector" hidden></nav>
 
   <script src="ai-encyclopedia.config.js"></script>
   <script src="app.js"></script>

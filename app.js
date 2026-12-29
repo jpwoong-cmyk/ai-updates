@@ -59,6 +59,7 @@
     renderProviderRobotDock();
     renderTagFilters();
     bindEvents();
+    updateProviderSelectionState();
 
     // Keep the archive fully hidden until a provider is selected.
     hideArchive();
@@ -116,8 +117,13 @@
       }
     });
 
-    window.addEventListener("scroll", requestProviderNavPositionCheck, { passive: true });
+    const reader = document.getElementById("reader") || window;
+    document.querySelector(".brand").addEventListener("click", () => reader.scrollTo(0, 0));
+    reader.addEventListener("scroll", requestProviderNavPositionCheck, { passive: true });
     window.addEventListener("resize", requestProviderNavPositionCheck);
+    if (reader !== window && "ResizeObserver" in window) {
+      new ResizeObserver(requestProviderNavPositionCheck).observe(reader);
+    }
   }
 
   function applyProviderTheme(element, provider) {
@@ -364,6 +370,7 @@
   }
 
   function updateProviderSelectionState() {
+    document.body.dataset.activeProvider = state.activeProviderId || "";
     document.querySelectorAll("[data-provider-id]").forEach(function (button) {
       button.setAttribute("aria-current", String(button.dataset.providerId === state.activeProviderId));
     });
@@ -387,7 +394,7 @@
     }
 
     const navRect = elements.providerNav.getBoundingClientRect();
-    const triggerLine = Math.max(118, window.innerHeight * 0.16);
+    const triggerLine = document.querySelector(".siteHeader").getBoundingClientRect().bottom;
     const returnLine = triggerLine + 92;
 
     if (!providerNavDocked && navRect.bottom <= triggerLine) {
@@ -419,7 +426,7 @@
 
     document.body.classList.add("providerNavIsDocking");
 
-    const transitionDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2850;
+    const transitionDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 520;
 
     providerNavTransitionTimer = window.setTimeout(function () {
       elements.providerNav.classList.add("isDismantled");
@@ -447,7 +454,7 @@
     document.body.classList.remove("providerNavIsDocked");
     document.body.classList.add("providerNavIsReturning");
 
-    const transitionDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1250;
+    const transitionDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360;
 
     providerNavTransitionTimer = window.setTimeout(function () {
       elements.providerRobotDock.hidden = true;
