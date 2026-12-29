@@ -1,0 +1,174 @@
+/* Phase 5: keep the orbital scene, open the archive into one timeline. */
+.siteHeader {
+  border-bottom: 0;
+  box-shadow: 0 15px 32px -24px #0009;
+  background: linear-gradient(#080c16ed, #080c16b0);
+}
+.hero, .archiveSection, .archiveToolbar, .aiStatusTicker {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.archiveToolbar { padding: 0; }
+.archiveToolbar::before, .archiveToolbar > .xarcInteractionSpot { display: none; }
+.aiStatusTicker { background: linear-gradient(90deg, transparent, #060b1666, transparent); }
+.archiveSection { padding-top: clamp(32px, 5vw, 72px); }
+.tagFilters {
+  gap: 8px 20px;
+  padding: 18px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.tagFilters .tagButton {
+  flex: none;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #afb9ce;
+  font-size: 13px;
+}
+.tagFilters .tagButton:is(:hover, :focus-visible, [aria-pressed="true"]) { color: white; }
+.tagFilters .tagButton[aria-pressed="true"] { box-shadow: inset 0 -2px var(--accent); }
+.tagFilters .tagButton:focus-visible { outline-offset: -3px; }
+
+/* The same axis positions the line, the marker and the reading column. */
+.changelogDateList {
+  --axis: 174px;
+  --indent: calc(var(--axis) + 32px);
+  --node-y: 36px;
+  border: 0;
+}
+.changelogDateList .changeRow.changeDateGroup {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: opacity 350ms ease, transform 420ms ease-out;
+}
+.changelogDateList .changeDateGroup::before {
+  inset: 0 auto 0 var(--axis);
+  width: 1px;
+  opacity: 1;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--provider-accent) 32%, #a7badd25);
+  animation: none;
+  filter: none;
+}
+.changelogDateList .changeDateGroup:first-child::before { top: var(--node-y); }
+.changelogDateList .changeDateGroup:last-child::before { bottom: calc(100% - var(--node-y)); }
+.changelogDateList .changeDateGroup::after {
+  inset: 0 0 0 var(--axis);
+  border-radius: 0;
+  background: radial-gradient(ellipse 90% 75% at left center,
+    color-mix(in srgb, var(--provider-accent) 12%, transparent), transparent);
+}
+.changelogDateList .dateGroupHeader {
+  padding: 24px 0 26px var(--indent);
+  gap: 12px;
+}
+.dateGroupHeader .dateGroupMeta {
+  position: absolute;
+  left: 0;
+  top: calc(var(--node-y) - 11px);
+  width: calc(var(--axis) - 24px);
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: end;
+  gap: 4px;
+  text-align: right;
+  line-height: 22px;
+}
+.dateGroupMeta .changeMarker {
+  position: absolute;
+  left: calc(var(--axis) - 3.5px);
+  top: 7px;
+  transition: transform 240ms ease, box-shadow 240ms ease;
+}
+.changeDateGroup:is(:focus-within, .isExpanded) .changeMarker {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 5px #ffffff0b, 0 0 16px var(--provider-accent);
+}
+.dateGroupHeader .dateGroupAudienceStrip { margin: 0; min-height: 24px; }
+.dateGroupHeader .dateGroupPreview { margin-top: 8px; }
+.dateGroupHeader .dateGroupPreviewTitle {
+  font-size: clamp(19px, 2vw, 28px);
+  line-height: 1.23;
+  transition: transform 240ms ease;
+}
+.dateGroupPreviewTitle, .groupedUpdate { overflow-wrap: anywhere; }
+.dateGroupHeader .changeTag { border: 0; padding: 0; background: transparent; color: #a6b2c8; }
+.dateGroupPreview .dateGroupPreviewTags { gap: 14px; margin-top: 10px; }
+.changelogDateList .changeDateGroup.isExpanded .dateGroupBody {
+  padding: 8px 16px 32px var(--indent);
+}
+.changelogDateList .changeDateGroup.isExpanded .dateGroupHeader {
+  padding-block: 14px 0;
+}
+.changelogDateList .changeDateGroup.isExpanded .dateGroupHeader::after { left: var(--axis); }
+.changelogDateList .dateGroupActions { margin: 0; }
+.changelogDateList .dateGroupHeader .changeExpandToggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0;
+  color: #c5cfe4;
+}
+.changeExpandToggle::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 240ms ease;
+}
+.changeExpandToggle[aria-expanded="true"]::before { transform: rotate(225deg); }
+.changeExpandToggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) {
+  .changeDateGroup:hover .changeMarker { transform: scale(1.35); }
+  .dateGroupHeader:hover .dateGroupPreviewTitle { transform: translateX(4px); }
+}
+@media (max-width: 760px) {
+  .tagFilters { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+  .changelogDateList { --axis: 6px; --indent: 24px; --node-y: 32px; }
+  .changelogDateList .dateGroupHeader { padding-block: 21px; gap: 0; }
+  .dateGroupHeader .dateGroupMeta {
+    position: static;
+    display: flex;
+    width: auto;
+    gap: 0 10px;
+    text-align: left;
+    padding-right: 40px;
+  }
+  .dateGroupMeta .dateGroupCount { flex-basis: auto; padding-left: 0; }
+  .dateGroupMeta .changeMarker { top: calc(var(--node-y) - 4px); }
+  .dateGroupHeader .dateGroupAudienceStrip { margin-top: 7px; }
+  .changelogDateList .dateGroupActions { position: absolute; grid-area: auto; top: 10px; right: 0; }
+  .changelogDateList .changeDateGroup.isExpanded .dateGroupHeader { padding-block: 21px 14px; }
+  .changelogDateList .changeDateGroup.isExpanded .dateGroupBody { padding-right: 0; }
+  .archiveSection { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .changelogDateList .changeDateGroup, .changelogDateList .changeDateGroup *,
+  .changeExpandToggle::before { transition: none !important; animation: none !important; }
+  .changelogDateList .changeRow.changeDateGroup, .dateGroupHeader:hover .dateGroupPreviewTitle {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Leave room for the floating dock when tabbing to links or controls. */
+.archiveSection :is(button, a, select) {
+  scroll-margin-block: 100px calc(205px + env(safe-area-inset-bottom));
+}
+@media (min-width: 761px) {
+  .archiveSection { padding-bottom: 150px; }
+}
