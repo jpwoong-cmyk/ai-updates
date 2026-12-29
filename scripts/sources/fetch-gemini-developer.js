@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio";
 
 export const GEMINI_DEVELOPER_CHANGELOG_URL =
-  "https://ai.google.dev/gemini-api/docs/changelog?hl=en";
+  "https://aistudio.google.com/docs/changelog";
 
 const MONTHS = {
   jan: "01", january: "01",
@@ -35,60 +35,34 @@ export async function fetchGeminiDeveloperChangelog(options = {}) {
     throw new Error("A fetch implementation is required.");
   }
 
+  // The explicit Markdown endpoint avoids the client-rendered AI Studio shell.
   const sources = [
-    { url: GEMINI_DEVELOPER_CHANGELOG_URL, label: "Google" },
+    { url: GEMINI_DEVELOPER_CHANGELOG_URL + ".md", label: "Google" },
     { url: GEMINI_DEVELOPER_FALLBACK_URL, label: "fallback mirror" }
   ];
-  const successes = [];
   const failures = [];
-
-  // Prefer the official source when current, but check the mirror if Google
-  // returns an older or incomplete server-rendered snapshot.
   for (const source of sources) {
     try {
       const response = await fetchImpl(source.url, {
         headers: {
-          Accept: "text/html,text/markdown,text/plain;q=0.9,*/*;q=0.8",
+          Accept: "text/markdown,text/html;q=0.9,text/plain;q=0.8",
           "Accept-Language": "en-US,en;q=0.9",
           "User-Agent": "Mini-AI-Encyclopedia/1.2 (+https://vercel.com)"
         },
         redirect: "follow"
       });
       if (!response.ok) throw new Error("HTTP " + response.status);
-
       const items = parseGeminiDeveloperChangelog(await response.text());
       if (!items.length) throw new Error("No dated releases extracted");
-      successes.push({
-        ...source,
-        items,
-        latestDate: items[0]?.date || ""
-      });
+      if (source.url === GEMINI_DEVELOPER_FALLBACK_URL) {
+        console.warn("Gemini Developer: using backup mirror after Google failed.");
+      }
+      return items;
     } catch (error) {
       failures.push(source.label + ": " + (error?.message || String(error)));
     }
   }
-
-  if (!successes.length) {
-    throw new Error(
-      "Gemini API feed unavailable from official and backup routes: " + failures.join(" | ")
-    );
-  }
-
-  // Official Google entries take precedence for duplicates, while the
-  // mirror may contribute older entries missing from Google's HTML snapshot.
-  const official = successes.find((source) => source.label === "Google");
-  const mirror = successes.find((source) => source.label !== "Google");
-  const entries = deduplicateEntries([
-    ...(official?.items || []),
-    ...(mirror?.items || [])
-  ]).sort((a, b) => b.date.localeCompare(a.date));
-
-  if (mirror && (!official || entries.length > official.items.length)) {
-    console.warn(
-      "Gemini Developer: backup mirror contributed release items; verify freshness against Google."
-    );
-  }
-  return entries;
+  throw new Error("Gemini API feed unavailable from official and backup routes: " + failures.join(" | "));
 }
 
 export function parseGeminiDeveloperChangelog(html) {
@@ -96,8 +70,7 @@ export function parseGeminiDeveloperChangelog(html) {
     throw new Error("Gemini developer changelog HTML was empty.");
   }
 
-  // Some read-only renderers expose the official changelog as Markdown.
-  // A real HTML page is still handled by the existing Cheerio parser below.
+  // AI Studio serves Markdown. Older snapshots can still contain HTML.
   if (!/^\s*<(?:!doctype|html|head|body|main|article|div|section)\b/i.test(html) &&
       /^#{2,4}\s+\S+/m.test(html)) {
     const markdownEntries = parseGeminiDeveloperMarkdown(html);
@@ -179,11 +152,10 @@ export function parseGeminiDeveloperChangelog(html) {
   return deduplicated;
 }
 
-// Parse the same dated bullet format when a fallback returns Markdown
-// rather than pre-rendered HTML. This keeps the API schema unchanged.
+// AI Studio uses {#anchor}. Older Markdown snapshots use {% id="anchor" %}.
 export function parseGeminiDeveloperMarkdown(markdown) {
   const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
-  const dateHeading = /^#{2,4}\s+(.+?)(?:\s+\{%\s*id=["']([^"']+)["']\s*%\})?\s*$/;
+  const dateHeading = /^#{2,4}\s+(.+?)(?:\s+\{(?:#([^}\s]+)|%\s*id=["']([^"']+)["']\s*%)\})?\s*$/;
   const bullet = /^(\s*)(?:[-*+]\s+|\d+\.\s+)(.+)$/;
   const releases = [];
   let date = "";
@@ -193,9 +165,9 @@ export function parseGeminiDeveloperMarkdown(markdown) {
 
   const finishBullet = () => {
     if (!current || !date) { current = null; return; }
-    const summary = current.parts.join(" ").replace(/\s+/g, " ").trim();
-    if (summary) {
-      const clean = cleanMarkdown(summary);
+    const clean = current.parts.map(part => cleanMarkdown(part.join(" ")))
+      .filter(Boolean).join("\n  • ");
+    if (clean) {
       const title = createGeminiTitle(category, `• ${clean}`);
       const entry = createEntry(date, title, `• ${clean}`, category, null);
       entry.sourceUrl = anchor
@@ -209,11 +181,11 @@ export function parseGeminiDeveloperMarkdown(markdown) {
   for (const line of lines) {
     const heading = line.match(dateHeading);
     if (heading) {
-      const parsed = normaliseDate(heading[1].replace(/\s+\{%.*$/, ""));
+      const parsed = normaliseDate(heading[1]);
       if (parsed) {
         finishBullet();
         date = parsed;
-        anchor = heading[2] || (heading[1].match(/\{%\s*id=["']([^"']+)["']/i) || [])[1] || "";
+        anchor = heading[2] || heading[3] || "";
         category = "";
         continue;
       }
@@ -222,7 +194,7 @@ export function parseGeminiDeveloperMarkdown(markdown) {
     }
     if (!date) continue;
 
-    const categoryMatch = line.trim().match(/^\*\*(API|Model|SDK|AI Studio|Library|Tool|Live API) updates?:?\*\*:?$/i);
+    const categoryMatch = line.trim().match(/^\*\*(API|API version|Model|SDK|AI Studio|Library|Tool|Live API) updates?:?\*\*:?$/i);
     if (categoryMatch) {
       finishBullet();
       category = categoryMatch[1];
@@ -232,13 +204,13 @@ export function parseGeminiDeveloperMarkdown(markdown) {
     const item = line.match(bullet);
     if (item && item[1].length <= 2) {
       finishBullet();
-      current = { parts: [item[2]] };
+      current = { parts: [[item[2]]] };
       continue;
     }
 
     if (current && line.trim()) {
-      if (item) current.parts.push(`; ${item[2]}`);
-      else current.parts.push(line.trim());
+      if (item) current.parts.push([item[2]]);
+      else current.parts.at(-1).push(line.trim());
     }
   }
   finishBullet();
@@ -337,7 +309,7 @@ function formatListItem($, item, depth = 0) {
     });
   });
 
-  return lines.join("\n").trim();
+  return lines.join("\n");
 }
 
 function findNearestCategory($, sectionNodes, itemNode) {
@@ -348,7 +320,7 @@ function findNearestCategory($, sectionNodes, itemNode) {
     if (element.is("li")) continue;
 
     const text = cleanText(element.text());
-    if (/^(API|Model|SDK|AI Studio|Library|Tool|Live API) updates?:?$/i.test(text)) {
+    if (/^(API|API version|Model|SDK|AI Studio|Library|Tool|Live API) updates?:?$/i.test(text)) {
       return text.replace(/\s*updates?:?$/i, "");
     }
     if (element.is("h3, h4")) break;

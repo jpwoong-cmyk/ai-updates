@@ -278,7 +278,7 @@ function formatListAsText($, list, depth = 0) {
     });
   });
 
-  return lines.join("\n").trim();
+  return lines.join("\n");
 }
 
 function classifyGeminiTags(title, summary) {
